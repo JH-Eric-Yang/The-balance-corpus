@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.conda/
+.env
+.DS_Store
+.history/
+data/
+Output/
+*.wav
+*.avi
+*.mp4
