@@ -1,3 +1,22 @@
+"""Multi-camera video recorder driven by the PsychoPy experiment (BMC.py).
+
+All six cameras are opened once, at session start, so that per-trial recording
+only has to create `cv2.VideoWriter` objects — avoiding the multi-second delay
+of reopening devices between trials. Recording is started and stopped per
+trial: one writer thread per camera, released simultaneously via a shared
+`threading.Event` so all cameras begin writing together.
+
+Each per-trial output filename embeds a millisecond-precision start timestamp:
+
+    cam{N}_{participant1}_{participant2}_{routine}_{YYYYMMDD}_{HHMMSS}_{ms}.avi
+
+taken when that camera's writer is created, immediately before the synchronized
+thread start. These per-camera timestamps are the basis for the audio / video /
+gyroscope alignment described in the Data Descriptor (the cameras' start times
+agree to within a few milliseconds; the clue-giver's cam01 is used as the
+reference channel).
+"""
+
 import cv2
 import time
 import numpy as np
@@ -18,6 +37,9 @@ class CameraRecorder:
         self.is_recording = False
         self.timestamp = None
         self.condition = None
+        # Maps OS device order (VideoCapture index) to the physical camera
+        # number used in filenames/labels, so "cam1".."cam4" are stable across
+        # sessions regardless of USB enumeration order.
         self.correct_cam_index = [2,5,3,4,0,1]
         if self.cap is not None:
             self.cap_opened = True
@@ -79,26 +101,6 @@ class CameraRecorder:
     def clear_record_time(self):
         self.record_start_end_time = []
 
-    def set_up_video_writers(self):
-        # Add timestamp to filenames to avoid overwriting
-        timestamp = time.strftime("%Y%m%d_%H%M%S")
-        # Try MJPG codec instead of XVID
-        fourcc = cv2.VideoWriter_fourcc(*'MJPG')
-        
-        writers = []
-        for i in range(6):
-            writer = cv2.VideoWriter(
-                f'output{i+1}_{timestamp}.avi',
-                fourcc,
-                30.0,
-                (self.width, self.height)
-            )
-            if not writer.isOpened():
-                print(f"Failed to initialize writer {i+1}")
-            writers.append(writer)
-        
-        return writers  # Return list instead of tuple
-
     def read_frames(self):
         ret1, frame1 = self.cap[0].read() # read frame camera one
         if not ret1:
@@ -126,60 +128,9 @@ class CameraRecorder:
             return [-1]
         return [frame1, frame2, frame3, frame4, frame5, frame6]
 
-    # def start_recording(self, frames):
-    #     if not self.is_recording:
-    #         print("Starting recording...")
-    #         self.is_recording = True
-    #         # Reinitialize video writers when starting new recording
-    #         self.out = self.set_up_video_writers()
-    #     self.record_video(frames)
-
-    # def stop_recording(self, frames):
-    #     if self.is_recording:
-    #         print("Stopping recording...")
-    #         self.is_recording = False
-    #         self.record_video(frames)
-    #         # After stopping, reinitialize writers for next recording
-    #         self.out = self.set_up_video_writers()
-
-    # def record_video(self, frames):
-    #     if self.is_recording:
-    #         if frames == [-1]:
-    #             print("Error reading frames. Exiting...")
-    #             return
-            
-    #         try:
-    #             # Add debug prints to verify frame data
-    #             print(f"Writing frames... Shape of first frame: {frames[0].shape}")
-                
-    #             # Check if video writers are initialized
-    #             if any(out is None for out in self.out):
-    #                 print("Error: One or more video writers not initialized")
-    #                 return
-                    
-    #             # Write frames with error checking
-    #             for i, (frame, writer) in enumerate(zip(frames, self.out)):
-    #                 if not writer.isOpened():
-    #                     print(f"Error: Writer {i+1} is not opened")
-    #                     continue
-    #                 success = writer.write(frame)
-    #                 if not success:
-    #                     print(f"Failed to write frame for camera {i+1}")
-                        
-    #         except Exception as e:
-    #             print(f"Error during recording: {str(e)}")
-                
-    #     else:
-    #         # Release writers when recording stops
-    #         try:
-    #             for i, writer in enumerate(self.out):
-    #                 if writer is not None:
-    #                     writer.release()
-    #                     print(f"Released writer {i+1}")
-    #         except Exception as e:
-    #             print(f"Error releasing writers: {str(e)}")
-
     def record_camera(self, cap, out, camera_index):
+        # One instance of this runs per camera in its own thread; all threads
+        # block on start_event so writing begins simultaneously across cameras.
         self.start_event.wait()
         start_time = time.perf_counter()
         print(f"Camera {camera_index} started at: {start_time:.6f}")
@@ -233,7 +184,13 @@ class CameraRecorder:
                         # if actual_fps <= 0:
                         #     actual_fps = 30.0  # Fallback to 30 if unable to get actual FPS
                         
-                        # Prepare VideoWriter objects with actual FPS
+                        # One VideoWriter per camera, each stamped with its own
+                        # ms-precision creation time (wall-clock second from
+                        # datetime.now(), millisecond field from the
+                        # perf_counter tick). Writers are created sequentially
+                        # here, immediately before the synchronized thread
+                        # start, which is why per-camera start stamps differ by
+                        # a few milliseconds.
                         for i, frame in enumerate(frames):
                             timestamp_ns = time.perf_counter_ns()
                             self.timestamp = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{timestamp_ns % 1_000_000_000 // 1_000_000:03d}"
@@ -277,12 +234,16 @@ class CameraRecorder:
                 # Wait for all threads to finish
                 for thread in self.threads:
                     thread.join()
-                
-                # Release all VideoWriter objects
+
+                # Note: self.outs is always a list of None (the writers live in
+                # self.out), so this loop is a no-op as written; the writers are
+                # actually finalized when self.out is reset below and the
+                # objects are garbage-collected. Kept as-is to match the code
+                # used during data collection.
                 for out in self.outs:
                     if out is not None:
                         out.release()
-                
+
                 self.is_recording = False
                 self.start_event.clear()
                 self.threads = []
@@ -290,17 +251,6 @@ class CameraRecorder:
                 print(f"Recording stopped: output_cam[0-2]_{self.timestamp}.avi")
             except Exception as e:
                 print(f"Error stopping recording: {e}")
-
-    def release(self):
-        if self.is_recording:
-            self.stop_recording()
-        for cap in self.caps:
-            try:
-                cap.release()
-            except Exception as e:
-                print(f"Error releasing camera: {e}")
-        self.caps = []
-        # Remove cv2.destroyAllWindows() from here
 
     def display_active_cameras(self,frames):
         if not frames:

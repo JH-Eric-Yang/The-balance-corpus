@@ -1,3 +1,12 @@
+"""Secondary pygame window showing the current stimuli during the experiment.
+
+Driven by BMC.py on a second display: shows the trial's target word (large)
+above the five taboo words, or a free-text paragraph (used for instruction
+screens). Runs in a daemon thread so it never blocks the PsychoPy main loop,
+and shows a red warning banner when free disk space drops below 50 GB — a
+session of six-camera video needs substantial space.
+"""
+
 import pygame
 import threading
 import time
@@ -111,7 +120,7 @@ class WordsDisplay:
                     self.running = False
             
             self.draw_words()
-            clock.tick(1)  # 30 FPS
+            clock.tick(1)  # 1 fps redraw is enough for a static word display
     
     def set_paragraph(self, text):
         """Set the paragraph text to be displayed at the bottom of the screen"""

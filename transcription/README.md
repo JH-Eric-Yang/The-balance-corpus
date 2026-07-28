@@ -1,6 +1,6 @@
-# WhisperX Verbatim Transcription Pipeline
+# WhisperX verbatim transcription pipeline
 
-A speech transcription pipeline for generating verbatim transcripts with disfluency preservation, stereo-channel speaker diarization, and Praat TextGrid annotation — designed for conversational analysis in behavioral research.
+The automatic transcription pipeline used for the balance corpus: verbatim speech-to-text with disfluency preservation, word-level forced alignment, stereo-channel speaker assignment, and Praat TextGrid generation with pause annotation. The TextGrids produced here were subsequently verified and corrected manually by trained research assistants; the released corpus contains the corrected versions.
 
 ## Requirements
 
@@ -9,45 +9,30 @@ A speech transcription pipeline for generating verbatim transcripts with disflue
 - [WhisperX](https://github.com/m-bain/whisperX)
 - librosa, numpy
 
-## Scripts
+## Pipeline steps
 
-| Script | Purpose |
-|--------|---------|
-| `new_transcription.py` | Core WhisperX transcription with verbatim settings |
-| `batch_transcription.py` | Batch processing of multiple audio files |
-| `audio_processor_detect_speaker.py` | Stereo-channel speaker detection and TextGrid generation |
-| `audio_processor_add_pause.py` | Post-processing to merge intervals and insert pause markers |
+| Step | Script | Purpose |
+|------|--------|---------|
+| 1 | `new_transcription.py` / `batch_transcription.py` | WhisperX transcription (large-v3, verbatim settings) with wav2vec 2.0 word-level alignment; batch mode processes `input_audio/<session>/all_audios/` and keeps the JSON outputs. |
+| 2 | `audio_processor_detect_speaker.py` | Assigns each word to a speaker from the stereo channels' RMS energy, maps speakers to clue-giver/guesser roles from the trial schedule, and writes a three-tier TextGrid (clue-giver, guesser, noise). |
+| 3 | `audio_processor_add_pause.py` | Merges adjacent word intervals separated by less than 200 ms into speech units and marks gaps of 200 ms or more with `<pause>`; background tiers are preserved without pause insertion. |
+| 4 | `audio_processor_add_empty_intervals.py` | Extends every tier to the full audio duration, adding empty boundary intervals so the TextGrids are well-formed for Praat. |
 
 ## Usage
 
-### Single file transcription
-
 ```bash
+# 1. Transcribe (single file or batch)
 python new_transcription.py <input_audio.wav> <output_directory>
-```
-
-### Batch transcription
-
-Place audio files in `input_audio/<session>/all_audios/` and run:
-
-```bash
 python batch_transcription.py
-```
 
-### Speaker detection and TextGrid generation
-
-Organize transcribed files in `Input/<session>/Trial_<N>/` with `.wav` and `.json` files, then run:
-
-```bash
+# 2-4. TextGrid generation and post-processing
+# Organize files as Input/<pair_id>/all_audios/*.wav with the WhisperX JSON
+# in Transcription/, then run in order:
 python audio_processor_detect_speaker.py
-```
-
-### Add pause markers to TextGrid
-
-```bash
 python audio_processor_add_pause.py
+python audio_processor_add_empty_intervals.py
 ```
 
 ## Method
 
-See [description.md](description.md) for a full description of the transcription procedure in APA format.
+See [description.md](description.md) for a full description of the transcription procedure.

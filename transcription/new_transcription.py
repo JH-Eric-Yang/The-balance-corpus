@@ -1,3 +1,14 @@
+"""Verbatim WhisperX transcription of one audio file (pipeline step 1).
+
+Wraps the `whisperx` CLI with the settings used for the balance corpus:
+large-v3 model on CUDA, decoding temperature 0.1, Silero VAD (onset 0.05 /
+offset 0.30, chosen low so speech onsets are not clipped), 15-s chunks with
+batch size 16, wav2vec 2.0 forced alignment (WAV2VEC2_ASR_LARGE_LV60K_960H)
+for word-level timestamps, and an initial prompt instructing the model to keep
+disfluencies so fillers and backchannels survive in the transcript. See
+`description.md` for the rationale behind each setting.
+"""
+
 import os
 import subprocess
 

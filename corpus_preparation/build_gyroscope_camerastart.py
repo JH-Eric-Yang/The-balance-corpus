@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""Build an ALTERNATIVE gyroscope CSV windowed by the camera (recorder-clock) start time.
+"""Build the per-trial gyroscope CSV windowed by the camera (recorder-clock) start time.
+
+This is the script behind the released gyroscope.csv (its output was promoted to
+the corpus after validation; in the released file the `group_name` column is
+named `pair_id`).
 
 Window per trial = [cam_start, cam_start + audio_duration], where:
-  - cam_start      = ms-precise camera recording start (median of the 4 corpus cameras
-                     cam1..cam4 in recording_start_times_corpus.csv), i.e. the audio/video
-                     recording start on the recorder clock.
-  - audio_duration = WAV duration (from the AV-sync ffprobe cache).
+  - cam_start      = ms-precise recording start of the clue-giver's cam01
+                     (column `cam1` in recording_start_times_corpus.csv) — the
+                     reference channel for the trial media, as described in the
+                     Data Descriptor.
+  - audio_duration = WAV duration (from the AV-sync ffprobe cache), so the
+                     gyroscope segment covers the same span as the trial's
+                     audio and video.
 
 The raw IMU log (data_gyroscope/<group>/*.txt) is sliced to exactly this window on its
 wall-clock (the IMU clock has been shown to ~match the recorder clock). No padding is
 applied: every emitted sample lies inside the nominal clip span [cam_start, end].
 
-Writes gyroscope_camerastart.csv at the repo root (does NOT touch Corpus/gyroscope.csv).
-Read-only on raw inputs. Idempotent.
+Writes gyroscope_camerastart.csv at the repo root. Read-only on raw inputs. Idempotent.
 """
 
 from __future__ import annotations

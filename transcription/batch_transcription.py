@@ -1,3 +1,11 @@
+"""Batch WhisperX transcription over all sessions (pipeline step 1, batch mode).
+
+Scans `input_audio/<session>/all_audios/` for audio files, transcribes each
+with `new_transcription.whisperx_transcription`, keeps only the word-level
+JSON output in `Output/` (intermediate .txt/.srt/.vtt/.tsv files are deleted),
+and skips files whose JSON already exists so interrupted runs can resume.
+"""
+
 import os
 import shutil
 from new_transcription import whisperx_transcription

@@ -1,3 +1,21 @@
+"""Per-trial stereo audio recorder driven by the PsychoPy experiment (BMC.py).
+
+Records 16-bit, 44.1 kHz, 2-channel audio via PyAudio. Both participants'
+wireless lapel microphones (DJI Mic Mini transmitters) feed one receiver that
+presents them as the left and right channels of a single stereo input device —
+so each trial produces one WAV with one participant per channel, which is what
+the transcription pipeline's stereo-channel speaker assignment relies on.
+
+Recording is started at trial onset (`start_recording_async`) and stopped at
+trial end, when the WAV is written to:
+
+    data_{condition}/{p1}_{p2}/audio_{p1}_{p2}_{routine}_{mic}_{YYYYMMDD}_{HHMMSS}.wav
+
+Note the filename timestamp is taken when the file is SAVED, i.e. it marks the
+end of the recording, not its start (trial start times come from the camera
+filenames and the PsychoPy data files instead).
+"""
+
 import pyaudio
 import wave
 from typing import List, Optional, Callable
@@ -107,14 +125,6 @@ class Microphone:
             default_index = default_info['index']
             print(f"Found default microphone: {default_info['name']} at index {default_index}")
             self.device_index = default_index
-            # if search_terms in default_info['name']:
-            #     print(f"Found {search_terms} at index {default_index}")
-            #     self.device_index = default_index
-            #     return default_index
-            # else:
-            #     print(f"No {search_terms} microphone found")
-            #     self.find_dji_mic()
-            #     return None
         except Exception as e:
             print(f"Could not find default microphone: {e}")
             return None

@@ -18,6 +18,13 @@ Pre-write invariants assert 1200 rows, 30 pairs, and required non-null fields.
 
 Tests: test_build_metadata.py (run with `python test_build_metadata.py`).
 Spec: docs/superpowers/specs/2026-05-28-metadata-simplification-design.md.
+
+Provenance note: this script produced the initial slim metadata table. The
+released metadata.csv reflects this output plus later documented adjustments —
+participant-level columns (heights/weights, is_success, response time) moved
+out to demographics.csv or dropped, `trial_start_time` replaced by the
+recording-derived `trial_end_time`, and the video filename columns rewritten
+from .avi to .mp4 when the corpus videos were re-encoded.
 """
 
 from pathlib import Path

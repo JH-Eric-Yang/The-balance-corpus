@@ -10,4 +10,4 @@ Stimulus files:
 - `Practice_Stimuli.xlsx` — stimuli for the practice trials
 - `Demo_Stimuli.xlsx` — stimuli used in the task demonstration
 
-The script was generated with the PsychoPy Experiment Builder and extended with custom code components; it expects the stimulus files and the `audio_visual_recorder` modules to be on the Python path.
+The script was generated with the PsychoPy Experiment Builder and extended with custom code components. It imports the recording classes as `from tools.multi_cameras_recorder import CameraRecorder` (likewise `tools.microphone_class` and `tools.words_displayer`), so to run it, place the three modules from `../audio_visual_recorder/` in a `tools/` folder next to `BMC.py` (or adjust the imports), together with the stimulus `.xlsx` files.
