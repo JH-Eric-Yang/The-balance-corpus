@@ -1,6 +1,6 @@
 # The-balance-corpus
 
-The balance corpus: An audiovisual dataset of adult–adult interactions while playing a Taboo word-guessing game under postural stability constraints.
+The balance corpus: An audiovisual collection of 30 adult pairs playing an interactive word-guessing game.
 
 This repository contains the code used for data collection and preprocessing of the balance corpus, as described in the accompanying Data Descriptor. The corpus itself (video, audio, transcripts, gyroscope recordings, and metadata for 30 pairs) is archived on Zenodo: https://doi.org/10.5281/zenodo.19853626 (CC BY 4.0). A 10-pair preview can be browsed online at https://thebalancecorpus.warwick.ac.uk/.
 
