@@ -12,6 +12,7 @@ This repository contains the code used for data collection and preprocessing of 
 | `audio_visual_recorder/` | The custom audio-visual recording classes integrated with PsychoPy: multi-camera video capture, per-participant microphone recording, and a utility that collects the millisecond-precision camera start timestamps used for stream alignment. |
 | `transcription/` | The WhisperX-based automatic transcription pipeline: verbatim transcription with word-level forced alignment, stereo-channel speaker assignment, TextGrid generation, and pause annotation. See `transcription/README.md` and `transcription/description.md` for details. |
 | `textgrid_tools/` | Utilities for working with the released transcripts, including `textgrid_to_csv.py`, which converts the corpus TextGrid files to plain CSV. |
+| `corpus_preparation/` | The scripts that assembled the released corpus from the raw session recordings: metadata, video/audio layout and MP4 encoding, transcription renaming, PsychoPy timestamp recovery, gyroscope trial slicing, and the final cross-modality validation. |
 
 ## Typical pipeline
 
@@ -26,6 +27,10 @@ This repository contains the code used for data collection and preprocessing of 
 ## Requirements
 
 The scripts were written for Python 3.11. The experiment additionally requires PsychoPy (v2024.2.3), OpenCV, PyAudio, and pygame; the transcription pipeline requires WhisperX, PyTorch (CUDA), librosa, and NumPy. `textgrid_tools/textgrid_to_csv.py` uses only the Python standard library.
+
+## License
+
+The code in this repository is released under the MIT License (see `LICENSE`). The corpus data on Zenodo is released separately under CC BY 4.0.
 
 ## Citation
 
